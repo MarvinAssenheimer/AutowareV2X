@@ -7,4 +7,3 @@
     <param name="is_sender" value="$(var is_sender)"/>
   </node>
 </launch>
-</launch>
