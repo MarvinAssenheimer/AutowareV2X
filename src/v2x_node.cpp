@@ -35,7 +35,7 @@ namespace v2x
     tf_sub_ = this->create_subscription<tf2_msgs::msg::TFMessage>("/tf", 10, std::bind(&V2XNode::tfCallback, this, _1));
 
     cpm_objects_pub_ = create_publisher<autoware_perception_msgs::msg::PredictedObjects>("/v2x/cpm/objects", rclcpp::QoS{10});
-    // cpm_sender_pub_ = create_publisher<autoware_perception_msgs::msg::PredictedObjects>("/v2x/cpm/sender", rclcpp::QoS{10});
+    cpm_sender_pub_ = create_publisher<autoware_perception_msgs::msg::PredictedObjects>("/v2x/cpm/sender", rclcpp::QoS{10});
 
     // Declare Parameters
     this->declare_parameter<std::string>("network_interface", "vmnet1");
@@ -97,7 +97,7 @@ namespace v2x
 
     cpm_sender_object_msg.objects.push_back(object);
 
-    // publisher_v2x_cpm_sender_->publish(cpm_sender_object_msg);
+    cpm_sender_pub_->publish(cpm_sender_object_msg);
 
   }
 
