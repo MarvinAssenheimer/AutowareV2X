@@ -53,6 +53,8 @@ namespace v2x {
     createTables();
   }
 
+
+
   void CpmApplication::set_interval(Clock::duration interval) {
     cpm_interval_ = interval;
     runtime_.cancel(this);
@@ -146,17 +148,20 @@ namespace v2x {
 
       PerceivedObjectContainer_t *&poc = message->cpm.cpmParameters.perceivedObjectContainer;
 
+      std::vector<CpmApplication::Object> test_objects_in_cpm;
+
       if (poc != NULL) {
         for (int i = 0; i < poc->list.count; ++i) {
           // RCLCPP_INFO(node_->get_logger(), "[INDICATE] Object: #%d", poc->list.array[i]->objectID);
-
+          
           CpmApplication::Object object;
+          object.objectID = poc->list.array[i]->objectID;
           double x1 = poc->list.array[i]->xDistance.value;
           double y1 = poc->list.array[i]->yDistance.value;
           x1 = x1 / 100.0;
           y1 = y1 / 100.0;
           object.position_x = x_mgrs + (cos(orientation) * x1 - sin(orientation) * y1);
-          object.position_y = y_mgrs + (sin(orientation) * x1 + cos(orientation) * y1);          
+          object.position_y = y_mgrs + (sin(orientation) * x1 + cos(orientation) * y1);
           object.shape_x = poc->list.array[i]->planarObjectDimension2->value;
           object.shape_y = poc->list.array[i]->planarObjectDimension1->value;
           object.shape_z = poc->list.array[i]->verticalObjectDimension->value;
@@ -171,8 +176,11 @@ namespace v2x {
           object.orientation_z = quat.z();
           object.orientation_w = quat.w();
           // RCLCPP_INFO(node_->get_logger(), "[CpmApplication::indicate] object.quat: %f, %f, %f, %f", object.orientation_x, object.orientation_y, object.orientation_z, object.orientation_w);
-
-          receivedObjectsStack.push_back(object);
+          if (object.objectID >= TEST_OBJECT_ID_BASE) {
+            test_objects_in_cpm.push_back(object);
+          } else {
+            receivedObjectsStack.push_back(object);
+          }
         }
         node_->publishObjects(&receivedObjectsStack, header.stationID);
       } else {
@@ -207,9 +215,22 @@ namespace v2x {
   }
 
   void CpmApplication::updateMGRS(double *x, double *y) {
+    // Ensure position is set
+    std::lock_guard<std::mutex> lock(ego_mutex_);
+    ego_.mgrs_x = *x; ego_.mgrs_y = *y; ego_valid_ = true;
+
     ego_.mgrs_x = *x;
     ego_.mgrs_y = *y;
     // RCLCPP_INFO(node_->get_logger(), "[CpmApplication::updateMGRS] ego-vehicle.position: %.10f, %.10f", ego_.mgrs_x, ego_.mgrs_y);
+  }
+
+  bool CpmApplication::getEgoPose(double & x, double & y, double & yaw) const {
+    std::lock_guard<std::mutex> lock(ego_mutex_);
+    if (!ego_valid_) return false;
+    x = ego_.mgrs_x;
+    y = ego_.mgrs_y;
+    yaw = ego_.heading;
+    return true;
   }
 
   void CpmApplication::updateRP(double *lat, double *lon, double *altitude) {
@@ -278,8 +299,8 @@ namespace v2x {
 
           if (found_object == objectsList.end()) {
             // Object is new to internal memory
-
-            if (cpm_object_id_ > 255) {
+            // Changed this from 255 to 250 so that the last 5 spots are reserved for Self-Tests
+            if (cpm_object_id_ > TEST_OBJECT_ID_BASE) {
               cpm_object_id_ = 0;
             }
 
@@ -676,5 +697,17 @@ namespace v2x {
 
     sqlite3_close(db);
     // RCLCPP_INFO(node_->get_logger(), "CpmApplication::insertCpmToCpmTable Finished");
+  }
+
+  void CpmApplication::setTestObjects(const std::vector<Object> & objects)
+  {
+    std::lock_guard<std::mutex> lock(test_mutex_);
+    test_objects_ = objects;
+  }
+
+  void CpmApplication::clearTestObjects()
+  {
+    std::lock_guard<std::mutex> lock(test_mutex_);
+    test_objects_.clear();
   }
 }

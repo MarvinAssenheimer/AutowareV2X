@@ -3,3 +3,7 @@ doxygen/html/
 site/
 
 .DS_Store
+
+log
+build
+install

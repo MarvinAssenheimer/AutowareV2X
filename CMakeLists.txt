@@ -7,10 +7,9 @@ if(NOT CMAKE_C_STANDARD)
   set(CMAKE_C_STANDARD 99)
 endif()
 
-# Default to C++14
-if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 14)
-endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -23,6 +22,7 @@ option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 find_package(Vanetza REQUIRED)
 find_package(GeographicLib 1.37 REQUIRED)
 find_package(Boost COMPONENTS thread REQUIRED)
+find_package(std_srvs REQUIRED)
 ament_auto_find_build_dependencies()
 find_package(std_msgs REQUIRED)
 
@@ -43,6 +43,7 @@ ament_auto_add_library(autoware_v2x SHARED
   src/time_trigger.cpp
   src/positioning.cpp
   src/security.cpp
+  src/cav_testable.cpp
 )
 
 target_link_libraries(autoware_v2x Vanetza::vanetza ${GeographicLib_LIBRARIES} Boost::thread sqlite3)

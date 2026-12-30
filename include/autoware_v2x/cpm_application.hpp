@@ -8,13 +8,21 @@
 #include "autoware_perception_msgs/msg/predicted_objects.hpp"
 #include "autoware_v2x/positioning.hpp"
 #include <vanetza/asn1/cpm.hpp>
+#include <mutex>
+#include <vector>
 
 namespace v2x
 {
+
+    constexpr int TEST_OBJECT_ID_BASE = 250;
+
     class V2XNode;
     class CpmApplication : public Application
     {
     public:
+
+        bool getEgoPose(double & x, double & y, double & yaw) const;
+
         CpmApplication(V2XNode *node, vanetza::Runtime &, bool is_sender);
         PortType port() override;
         std::string uuidToHexString(const unique_identifier_msgs::msg::UUID&);
@@ -73,7 +81,15 @@ namespace v2x
         std::vector<CpmApplication::Object> objectsList;
         std::vector<CpmApplication::Object> receivedObjectsStack;
 
+        std::vector<CpmApplication::Object> receivedSelfTestObjectsStack;
+
+        void setTestObjects(const std::vector<Object> & objects);
+        void clearTestObjects();
+
     private:
+        std::mutex test_mutex_;
+        std::vector<Object> test_objects_;
+
         void schedule_timer();
         void on_timer(vanetza::Clock::time_point);
 
@@ -91,7 +107,10 @@ namespace v2x
         };
 
         Ego_station ego_;
-        
+
+        mutable std::mutex ego_mutex_;
+        bool ego_valid_{false};
+
         int generationTime_;
         long gdt_timestamp_;
 
@@ -110,6 +129,8 @@ namespace v2x
 
         bool use_dynamic_generation_rules_;
     };
+
+
 }
 
 #endif /* CPM_APPLICATION_HPP_EUIC2VFR */

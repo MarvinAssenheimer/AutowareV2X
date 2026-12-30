@@ -9,6 +9,8 @@
 
   <buildtool_depend>ament_cmake_auto</buildtool_depend>
 
+  <depend>autoware_map_msgs</depend>
+  <depend>autoware_lanelet2_extension</depend>
   <depend>autoware_perception_msgs</depend>
   <depend>tf2_msgs</depend> 
   <depend>tf2</depend>
@@ -17,6 +19,9 @@
   <depend>std_msgs</depend>
   <depend>rclcpp_components</depend>
   <depend>Vanetza</depend>
+  <depend>autoware_self_test_infrastructure</depend>
+  <depend>cav_self_test_sandbox</depend>
+  <depend>std_srvs</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
