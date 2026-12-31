@@ -13,6 +13,7 @@
 #include "autoware_v2x/positioning.hpp"
 #include "autoware_v2x/security.hpp"
 #include "autoware_v2x/router_context.hpp"
+#include <atomic>
 // #include "autoware_v2x/v2x_node.hpp"
 
 namespace v2x
@@ -27,7 +28,9 @@ namespace v2x
     void tfCallback(const tf2_msgs::msg::TFMessage::ConstSharedPtr);
 
     CpmApplication *cp;
+    CpmApplication * cpm() const { return cp_started_ ? cp : nullptr; }
     // V2XNode *v2x_node;
+
 
   private:
     friend class CpmApplication;
@@ -35,7 +38,7 @@ namespace v2x
     V2XNode* node_;
     bool tf_received_;
     int tf_interval_;
-    bool cp_started_;
+    std::atomic<bool> cp_started_;      // war: bool cp_started_;
   };
 }
 

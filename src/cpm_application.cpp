@@ -95,6 +95,7 @@ namespace v2x {
 
       asn1::Cpm message = *cpm;
       ItsPduHeader_t &header = message->header;
+      const uint64_t sender_id = macToInt(indication.source_position.gn_addr.mid());
 
        std::chrono::milliseconds ms = std::chrono::duration_cast<std::chrono::milliseconds> (
         std::chrono::system_clock::now().time_since_epoch()
@@ -155,6 +156,7 @@ namespace v2x {
           // RCLCPP_INFO(node_->get_logger(), "[INDICATE] Object: #%d", poc->list.array[i]->objectID);
           
           CpmApplication::Object object;
+          object.sender_id = sender_id;
           object.objectID = poc->list.array[i]->objectID;
           double x1 = poc->list.array[i]->xDistance.value;
           double y1 = poc->list.array[i]->yDistance.value;
@@ -183,6 +185,13 @@ namespace v2x {
           }
         }
         node_->publishObjects(&receivedObjectsStack, header.stationID);
+
+        if (!test_objects_in_cpm.empty()) {
+          std::lock_guard<std::mutex> lock(received_test_objects_mutex_);
+          receivedSelfTestObjectsStack = test_objects_in_cpm;
+          received_test_objects_stamp_ = std::chrono::steady_clock::now();
+        }
+
       } else {
         // RCLCPP_INFO(node_->get_logger(), "[INDICATE] Empty POC");
       }
@@ -299,8 +308,8 @@ namespace v2x {
 
           if (found_object == objectsList.end()) {
             // Object is new to internal memory
-            // Changed this from 255 to 250 so that the last 5 spots are reserved for Self-Tests
-            if (cpm_object_id_ > TEST_OBJECT_ID_BASE) {
+
+            if (cpm_object_id_ == TEST_OBJECT_ID_BASE) {
               cpm_object_id_ = 0;
             }
 
@@ -701,8 +710,18 @@ namespace v2x {
 
   void CpmApplication::setTestObjects(const std::vector<Object> & objects)
   {
+
+    if (objects.size() > 6) {
+      return;
+    }
+
     std::lock_guard<std::mutex> lock(test_mutex_);
     test_objects_ = objects;
+
+    for (size_t i = 0; i < test_objects_.size(); ++i) {
+      test_objects_[i].objectID = TEST_OBJECT_ID_BASE + i;
+      test_objects_[i].to_send = true;
+    }
   }
 
   void CpmApplication::clearTestObjects()
@@ -710,4 +729,11 @@ namespace v2x {
     std::lock_guard<std::mutex> lock(test_mutex_);
     test_objects_.clear();
   }
-}
+
+  std::vector<CpmApplication::Object> CpmApplication::getReceivedTestObjectsStack(double & age_sec) const
+  {
+    std::lock_guard<std::mutex> lock(received_test_objects_mutex_);
+    age_sec = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - received_test_objects_stamp_).count();
+      return receivedSelfTestObjectsStack;
+  }

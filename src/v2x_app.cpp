@@ -29,10 +29,10 @@ using namespace std::chrono;
 namespace v2x
 {
   V2XApp::V2XApp(V2XNode *node) : 
-    node_(node),
-    tf_received_(false),
-    tf_interval_(0),
-    cp_started_(false)
+     node_(node),
+     tf_received_(false),
+     tf_interval_(0), cp(nullptr),
+     cp_started_(false)
   {
   }
 
@@ -132,6 +132,7 @@ namespace v2x
     bool is_sender;
     node_->get_parameter("is_sender", is_sender);
     cp = new CpmApplication(node_, trigger.runtime(), is_sender);
+    cp->setOwnId(macToInt(mac_address));
     
     context.enable(cp);
 

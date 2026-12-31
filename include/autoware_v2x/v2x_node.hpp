@@ -26,6 +26,8 @@
 
 namespace v2x
 {
+  class CpmApplication;
+
   class V2XNode : public rclcpp::Node
   {
   public:

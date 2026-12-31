@@ -10,9 +10,25 @@
 #include <vanetza/asn1/cpm.hpp>
 #include <mutex>
 #include <vector>
+#include <atomic>
+#include <chrono>
+
 
 namespace v2x
 {
+    inline uint64_t macToInt(const vanetza::MacAddress & mac)
+    {
+        uint64_t v = 0;
+        for (const auto b : mac.octets) v = (v << 8) | b;
+        return v;
+    }
+
+    inline uint64_t macToInt(const vanetza::MacAddress & mac)
+    {
+        uint64_t v = 0;
+        for (const auto b : mac.octets) v = (v << 8) | b;
+        return v;
+    }
 
     constexpr int TEST_OBJECT_ID_BASE = 250;
 
@@ -52,6 +68,7 @@ namespace v2x
         struct Object {
             std::string uuid;
             int objectID; // 0-255 for CPM
+            uint64_t sender_id{0};     // CPM header.stationID
             vanetza::Clock::time_point timestamp;
             rclcpp::Time timestamp_ros;
             double position_x;
@@ -79,16 +96,27 @@ namespace v2x
             int to_send_trigger;
         };
         std::vector<CpmApplication::Object> objectsList;
-        std::vector<CpmApplication::Object> receivedObjectsStack;
-
-        std::vector<CpmApplication::Object> receivedSelfTestObjectsStack;
 
         void setTestObjects(const std::vector<Object> & objects);
         void clearTestObjects();
 
+        void setOwnId(uint64_t id);
+        void beginOwnTest();
+        void endOwnTest();
+        bool ownTestAborted() const;
+        std::vector<Object> getReceivedTestObjectsStack(double & age_sec) const;
+        void clearReceivedTestObjects();
+
     private:
-        std::mutex test_mutex_;
         std::vector<Object> test_objects_;
+        mutable std::mutex received_test_objects_mutex_;
+        std::vector<Object> receivedObjectsStack;                    // NICHT loeschen (Live-Stapel)
+        std::vector<Object> receivedSelfTestObjectsStack;
+        std::chrono::steady_clock::time_point received_test_objects_stamp_{};
+        mutable std::mutex test_mutex_;
+        std::atomic<uint64_t> own_id_{0};
+        std::atomic<bool> own_test_active_{false};
+        std::atomic<bool> abort_own_test_{false};
 
         void schedule_timer();
         void on_timer(vanetza::Clock::time_point);

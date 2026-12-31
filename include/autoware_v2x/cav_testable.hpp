@@ -15,10 +15,9 @@ namespace v2x
         explicit CavTestable(V2XNode & node) : node_(node) {}
         std::optional<autoware::cav_self_test_sandbox::Pose2D> get_ego_pose() const override;
         std::optional<autoware::cav_self_test_sandbox::PeerPose> get_peer_pose() const override;
-        void send_test_objects(const std::vector<autoware::cav_self_test_sandbox::TestObject> &objects);
+        void send_test_objects(const std::vector<autoware::cav_self_test_sandbox::TestObject> &objects) override;
 
-        std::optional<autoware::cav_self_test_sandbox::ReceivedTestObject>
-        get_received_test_object() const override;
+        std::vector<autoware::cav_self_test_sandbox::ReceivedTestObject> get_received_test_objects() const override;
 
         std::optional<autoware::cav_self_test_sandbox::TestObject> get_perceived_test_object() const override;
         void inject_test_object(const autoware::cav_self_test_sandbox::TestObject & object) override;
